@@ -4,18 +4,127 @@ Google Colab: https://colab.research.google.com/drive/1i5dJi1BuCl-6fsyGmwBvvDvSC
 
 Dataset: https://drive.google.com/drive/folders/1qaY8yQJHypNpmHhxHl3clelSWTlreXOG?usp=sharing
 
-# FINAL REPORT MILESTONE
-## Update
+## FINAL REPORT MILESTONE
 
-## Input, Process, Output
+A parallelized Wordle entropy solver implemented in C++ (CPU sequential) and CUDA (GPU parallel) that plays a full game, ranks candidate guesses by Shannon entropy across 243 feedback patterns, validates GPU output against CPU reference calculations, and benchmarks per-turn speedups.
+
+## Project Update
+
+- **Full Game Loop:** Enter the hidden answer once; on each turn, the solver displays the top 10 guesses by entropy, reads a 5-letter guess, prints its feedback colors, and filters the candidate pool to answers matching those colors.
+- **Dynamic Candidate Sizing:** Candidate filtering runs on the CPU each turn. As the candidate list shrinks, the GPU kernel dynamically uses the remaining candidate count instead of a fixed `2,309`.
+- **Per-Turn Benchmarking:** Every turn is timed independently by running the entropy calculation **30 times** on that turn's remaining candidates and recording the `min`, `max`, and `avg` execution times.
+  - **C++ (CPU):** Timed using `clock()`.
+  - **CUDA (GPU):** Timed using CUDA events around each kernel launch.
+  - User input, candidate filtering, and console output are excluded from timing.
+- **Automated Speedup & Reproducibility:** The CUDA program reads the C++ per-turn averages and outputs speedup per turn. Two fixed game files (`game_shire.txt` and `game_moist.txt`) feed identical inputs to both implementations.
+- **No CPU Fallback:** Although planned in the initial proposal, CPU fallback was not implemented because benchmark results showed the GPU outperforms the CPU on every turn—even with only 1 possible answer remaining.
+
+---
+
+## Input, Process, and Output
+
+| Stage | Details |
+| :--- | :--- |
+| **Input** | `allowed_words.txt` (12,953 allowed guesses), `possible_words.txt` (2,309 possible answers), the hidden answer, and one 5-letter guess per turn (interactive input or via a fixed game file). |
+| **Process (CPU)** | Loads word lists and inputs, computes color feedback for each guess, filters candidate answers, ranks the top 10 guesses, and validates GPU outputs. |
+| **Process (GPU)** | Evaluates all 12,953 guesses against remaining candidate answers, tallies counts across 243 color patterns, and computes each guess's entropy. |
+| **Output** | **Per turn:** Top 10 guesses and entropies, guess color pattern, remaining answer count, GPU error counts, and turn timing.<br>**End of game:** Per-turn timing table and CPU vs. GPU speedup table. |
+
+---
 
 ## Design Methodology
 
-## Testing Methodology
+1. **Data Initialization:** Loads 12,953 allowed guesses and 2,309 possible answers, initializing the candidate list with all possible answers.
+2. **Entropy Computation:** Compares each allowed guess against all remaining candidates to compute feedback patterns, aggregates them into 243-bin histograms, and calculates information entropy. Higher-entropy guesses eliminate more candidates on average.
+3. **Sequential vs. Parallel Implementation:**
+   - **CPU:** Sequentially iterates over each allowed guess and remaining candidate answer.
+   - **CUDA:** Distributes entropy computations across GPU blocks and threads, leveraging shared memory and thread synchronization to construct the 243-bin feedback histograms efficiently.
+4. **Candidate Filtering & Evaluation:** Filters the candidate pool after each guess for up to 6 turns. Both CPU and GPU implementations are benchmarked over 30 iterations per turn, with GPU outputs checked against CPU reference values for correctness.
 
-## Results
+---
 
-## What is not working
+## Testing & Validation Methodology
+
+- **Exact & Tolerance Verification:** Every turn, the CPU recomputes the GPU's work and verifies:
+  - Histogram counts match **exactly** (`0` histogram errors across all turns and runs).
+  - Entropies match within `0.0001` absolute error and `0.00001` relative error (`0` entropy errors across all turns and runs).
+- **Ranking Consistency:** Both C++ and CUDA versions produce the exact same top 10 guesses on every turn.
+- **Reproducible Benchmarks:** Fixed game files ensure deterministic runs. The CUDA program verifies that the remaining candidate count matches the C++ run before reporting speedup, printing `"CPU and GPU games differ"` if a mismatch occurs.
+
+  <img width="787" height="406" alt="image" src="https://github.com/user-attachments/assets/a5233e9d-d62a-4588-8cc5-3137e7fc0278" />
+
+- **Edge Cases Tested:**
+  - Hidden answer not in `possible_words.txt` (re-prompts user).
+  - Guess not 5 letters or not in `allowed_words.txt` (re-prompts user).
+  - End of input (prints summary tables cleanly).
+  - Winning feedback `'ggggg'` (ends the game).
+  - Candidate count never reaches `0`, since the hidden answer always matches its own feedback pattern.
+
+---
+
+## Benchmark Results
+
+### Per-Turn Timings & Speedup (`game_shire.txt` and `game_moist.txt`)
+
+| Game | Turn | Possible Answers | CPU Min (ms) | CPU Max (ms) | CPU Avg (ms) | GPU Min (ms) | GPU Max (ms) | GPU Avg (ms) | Speedup |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `shire` | 1 | 2,309 | 1381.039 | 1820.406 | 1482.431 | 3.043 | 5.138 | 3.311 | **447.75x** |
+| `shire` | 2 | 39 | 26.397 | 37.626 | 29.612 | 2.314 | 5.661 | 2.428 | **12.20x** |
+| `shire` | 3 | 1 | 1382.157* | 4.103 | 3.172 | 1.244 | 4.475 | 1.355 | **2.34x** |
+| `moist` | 1 | 2,309 | 1382.157 | 1833.973 | 1474.717 | 2.857 | 3.745 | 2.914 | **506.15x** |
+| `moist` | 2 | 263 | 155.402 | 218.464 | 182.318 | 2.809 | 6.369 | 2.932 | **62.18x** |
+| `moist` | 3 | 5 | 5.430 | 6.375 | 5.676 | 1.272 | 4.746 | 1.393 | **4.07x** |
+
+*\*Value recorded in original report table; verify against raw log for `shire` Turn 3 CPU min.*
+
+### Total Game Averages (3 Turns)
+
+| Game | CPU Avg Total (ms) | GPU Avg Total (ms) | Overall Speedup |
+| :--- | :---: | :---: | :---: |
+| **Shire** (3 turns) | 1515.215 | 7.094 | **213.60x** |
+| **Moist** (3 turns) | 1662.710 | 7.238 | **229.71x** |
+
+---
+
+## Nsight Systems (`nsys`) Profiling (`game_shire.txt`)
+
+Because `nsys` aggregates all kernel launches across an entire game into a single summary, `entropyKernel` is profiled across **90 total invocations** (3 turns × 30 iterations).
+
+### Average Per-Launch Comparison (`nsys`)
+
+| Scope | CPU Avg (`CPU Total / 3`) | GPU Avg | Speedup |
+| :--- | :---: | :---: | :---: |
+| **Kernel Only** | 505.072 ms | 2.267 ms | **222.79x** |
+| **Kernel + Transfers** | 505.072 ms (no transfer) | 2.334 ms (`(Kernel + D2H + H2D) / 90`) | **216.36x** |
+
+### Key CUDA Operations Breakdown
+
+| Operation | Count | Total Time / Size | Notes |
+| :--- | :---: | :---: | :--- |
+| `entropyKernel` | 90 (3 turns × 30 loops) | 204.04 ms (97.1% GPU time) | Avg: 2.267 ms, Min: 1.258 ms, Max: 6.256 ms |
+| Host-to-Device (`Unified`) | 396 | 25.485 MB / 3.125 ms (1.5%) | Small unified memory page migrations |
+| Device-to-Host (`Unified`) | 27 | 38.105 MB / 2.934 ms (1.4%) | Driven primarily by histogram validation copies |
+| `cudaMallocManaged` | 4 | 206.24 ms (49.3% API time) | Almost entirely incurred on the first call (GPU startup) |
+
+---
+
+## Key Insights (AHA Moments)
+
+- **Speedup Varies Dramatically by Turn:** Turn 1 evaluates $12{,}953 \times 2{,}309 \approx 30\text{ million}$ pattern checks, while Turn 3 may evaluate as few as $12{,}953 \times 1$. GPU runtime only drops from ~3 ms to ~1.3 ms because the kernel still launches 12,953 blocks of 256 threads, leaving most threads idle when only 1–5 candidates remain.
+- **Why CPU Fallback Was Unnecessary:** Even with 1 remaining candidate, the CPU still scores all 12,953 guesses and sums 243 histogram bins per guess (~3–6 ms), keeping the GPU faster on every turn.
+- **CUDA Events vs. `nsys`:** Because `nsys` combines every turn's kernel launches into a single row, in-code CUDA events were required for accurate per-turn timing, while `nsys` remained essential for exposing unified memory transfer behavior.
+- **Histograms Dominate Memory Traffic:** The 243-bin histograms (~12.6 MB) dwarf the filtered candidate list (at most 11.5 KB). Only entropies are required to rank guesses; histograms are transferred back to the host strictly for CPU error validation.
+- **Pure Entropy Optimizes Information Gain, Not Direct Guessing:** On Turn 2 of the `audio` game, the solver recommended `manul`—which is not in `possible_words.txt`—because it optimally partitioned the 33 remaining answers down to a single guaranteed candidate.
+
+---
+
+## Known Limitations
+
+- **No CPU Fallback:** Not implemented since GPU execution remained faster across all turns.
+- **Tie-Breaking at 1 Candidate:** When only 1 answer remains, every guess yields `0` bits of entropy, causing the top 10 list to display the first 10 words alphabetically (the solver prints the sole remaining answer underneath).
+- **GPU Max-Time Spikes:** Maximum GPU runtimes can be noticeably higher than minimums due to GPU startup overhead and Google Colab noise; 30-run averages are used for speedup comparisons.
+- **Redundant Unified Memory Migrations:** Prefetching histograms to the CPU for validation every turn forces them to migrate back to the GPU on the next kernel launch, appearing as numerous small Host-to-Device transfers in `nsys`.
+
 
 ## ========================================
 
