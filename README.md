@@ -142,6 +142,8 @@ Because `nsys` aggregates all kernel launches across an entire game into a singl
 - **Redundant Unified Memory Migrations:** Prefetching histograms to the CPU for validation every turn forces them to migrate back to the GPU on the next kernel launch, appearing as numerous small Host-to-Device transfers in `nsys`.
 
 
+## AI DECLARATION (Final milestone):
+We used AI tools as an assistant during the final milestone. They helped us revise parts of the code, the game loop and the candidate filtering. They also helped us format the README, write the nsys commands, and understand the profiler output.
 ## ========================================
 
 # MID REPORT MILESTONE
