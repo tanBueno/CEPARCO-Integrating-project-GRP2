@@ -64,7 +64,19 @@ A parallelized Wordle entropy solver implemented in C++ (CPU sequential) and CUD
 
 ## Benchmark Results
 
-### Per-Turn Timings & Speedup (`game_shire.txt` and `game_moist.txt`)
+### 242 bin histogram error and entropy error shown in every turn For Shire Game
+<img width="1240" height="583" alt="image" src="https://github.com/user-attachments/assets/a386c797-beab-4cbb-826b-f58d0dc3f361" />
+<img width="1207" height="608" alt="image" src="https://github.com/user-attachments/assets/d5b65e32-e58c-4a73-974d-89222b8b9b4c" />
+<img width="1222" height="627" alt="image" src="https://github.com/user-attachments/assets/96ea6e96-b63e-442f-a30e-753ccc757b67" />
+
+### CPU per-turn Min, Max, Avg Timings For Shire Game
+<img width="1218" height="252" alt="image" src="https://github.com/user-attachments/assets/06f38018-31b8-4a5f-83c9-db20257b34b7" />
+
+### GPU times Min, Max, Avg and Speed ups per turn For Shire Game
+<img width="1143" height="511" alt="image" src="https://github.com/user-attachments/assets/8b55b56a-2479-4b6b-900a-c09b011393a6" />
+
+
+### CPU Per-Turn Timings & Speedup (`game_shire.txt` and `game_moist.txt`)
 
 | Game | Turn | Possible Answers | CPU Min (ms) | CPU Max (ms) | CPU Avg (ms) | GPU Min (ms) | GPU Max (ms) | GPU Avg (ms) | Speedup |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -75,7 +87,6 @@ A parallelized Wordle entropy solver implemented in C++ (CPU sequential) and CUD
 | `moist` | 2 | 263 | 155.402 | 218.464 | 182.318 | 2.809 | 6.369 | 2.932 | **62.18x** |
 | `moist` | 3 | 5 | 5.430 | 6.375 | 5.676 | 1.272 | 4.746 | 1.393 | **4.07x** |
 
-*\*Value recorded in original report table; verify against raw log for `shire` Turn 3 CPU min.*
 
 ### Total Game Averages (3 Turns)
 
@@ -89,6 +100,8 @@ A parallelized Wordle entropy solver implemented in C++ (CPU sequential) and CUD
 ## Nsight Systems (`nsys`) Profiling (`game_shire.txt`)
 
 Because `nsys` aggregates all kernel launches across an entire game into a single summary, `entropyKernel` is profiled across **90 total invocations** (3 turns × 30 iterations).
+
+<img width="1661" height="756" alt="image" src="https://github.com/user-attachments/assets/fa28ce78-78c8-406d-aa7a-6405b1e92c48" />
 
 ### Average Per-Launch Comparison (`nsys`)
 
@@ -105,6 +118,7 @@ Because `nsys` aggregates all kernel launches across an entire game into a singl
 | Host-to-Device (`Unified`) | 396 | 25.485 MB / 3.125 ms (1.5%) | Small unified memory page migrations |
 | Device-to-Host (`Unified`) | 27 | 38.105 MB / 2.934 ms (1.4%) | Driven primarily by histogram validation copies |
 | `cudaMallocManaged` | 4 | 206.24 ms (49.3% API time) | Almost entirely incurred on the first call (GPU startup) |
+
 
 ---
 
