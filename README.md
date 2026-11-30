@@ -124,11 +124,11 @@ Because `nsys` aggregates all kernel launches across an entire game into a singl
 
 ## Key Insights (AHA Moments)
 
-- **Speedup Varies Dramatically by Turn:** Turn 1 evaluates $12{,}953 \times 2{,}309 \approx 30\text{ million}$ pattern checks, while Turn 3 may evaluate as few as $12{,}953 \times 1$. GPU runtime only drops from ~3 ms to ~1.3 ms because the kernel still launches 12,953 blocks of 256 threads, leaving most threads idle when only 1–5 candidates remain.
+- **Speedup Varies Dramatically by Turn:** Turn 1 evaluates 12,953 x 2,309 ~= 30 million pattern checks, while Turn 3 may evaluate as few as 12,953 x 1. GPU runtime only drops from ~3 ms to ~1.3 ms because the kernel still launches 12,953 blocks of 256 threads, leaving most threads idle when only 1–5 candidates remain.
 - **Why CPU Fallback Was Unnecessary:** Even with 1 remaining candidate, the CPU still scores all 12,953 guesses and sums 243 histogram bins per guess (~3–6 ms), keeping the GPU faster on every turn.
 - **CUDA Events vs. `nsys`:** Because `nsys` combines every turn's kernel launches into a single row, in-code CUDA events were required for accurate per-turn timing, while `nsys` remained essential for exposing unified memory transfer behavior.
 - **Histograms Dominate Memory Traffic:** The 243-bin histograms (~12.6 MB) dwarf the filtered candidate list (at most 11.5 KB). Only entropies are required to rank guesses; histograms are transferred back to the host strictly for CPU error validation.
-- **Pure Entropy Optimizes Information Gain, Not Direct Guessing:** On Turn 2 of the `audio` game, the solver recommended `manul`—which is not in `possible_words.txt`—because it optimally partitioned the 33 remaining answers down to a single guaranteed candidate.
+- **Pure Entropy Optimizes Information Gain, Not Direct Guessing:** On Turn 2 of the `audio` game, the solver recommended `manul` which is not in `possible_words.txt` because it optimally partitioned the 33 remaining answers down to a single guaranteed candidate.
 
 ---
 
