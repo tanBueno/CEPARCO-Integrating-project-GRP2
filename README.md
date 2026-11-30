@@ -5,6 +5,17 @@ Google Colab: https://colab.research.google.com/drive/1i5dJi1BuCl-6fsyGmwBvvDvSC
 Dataset: https://drive.google.com/drive/folders/1qaY8yQJHypNpmHhxHl3clelSWTlreXOG?usp=sharing
 
 # FINAL REPORT MILESTONE
+## Update
+
+## Input, Process, Output
+
+## Design Methodology
+
+## Testing Methodology
+
+## Results
+
+## What is not working
 
 
 # MID REPORT MILESTONE
