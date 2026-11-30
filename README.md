@@ -6,6 +6,8 @@ Dataset: https://drive.google.com/drive/folders/1qaY8yQJHypNpmHhxHl3clelSWTlreXO
 
 ## FINAL REPORT MILESTONE
 
+Final Report Video: https://drive.google.com/file/d/1NqbXrfmi4tx9V0eCw1OQHvsxE3H78xHm/view?usp=sharing 
+
 A parallelized Wordle entropy solver implemented in C++ (CPU sequential) and CUDA (GPU parallel) that plays a full game, ranks candidate guesses by Shannon entropy across 243 feedback patterns, validates GPU output against CPU reference calculations, and benchmarks per-turn speedups.
 
 ## Project Update
